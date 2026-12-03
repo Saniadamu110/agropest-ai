@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgroPest AI</title>
+<style>
+:root{
+  --bg:#f6f9f5; --surface:#ffffff; --text:#16281d; --muted:#5c7267;
+  --primary:#2d6a4f; --primary-dark:#1b4332; --primary-light:#74c69d;
+  --accent:#e08a1e; --border:#dfe9e1; --danger:#c1440e; --warn:#e08a1e; --ok:#2d6a4f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a14; --surface:#162820; --text:#eaf2ec; --muted:#9db3a6;
+    --primary:#52b788; --primary-dark:#2d6a4f; --primary-light:#74c69d;
+    --accent:#f0a940; --border:#24392f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a14; --surface:#162820; --text:#eaf2ec; --muted:#9db3a6;
+  --primary:#52b788; --primary-dark:#2d6a4f; --primary-light:#74c69d;
+  --accent:#f0a940; --border:#24392f; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text);
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:480px; margin:0 auto; padding:18px 18px 40px}
+header{display:flex; align-items:center; justify-content:space-between; padding:10px 0 18px}
+.brand{display:flex; align-items:center; gap:10px}
+.brand .logo{width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); display:flex; align-items:center; justify-content:center; font-size:19px}
+.brand h1{font-size:17px; margin:0; letter-spacing:.2px}
+.brand small{display:block; color:var(--muted); font-size:11px; font-weight:500}
+.lang-toggle{display:flex; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:3px}
+.lang-toggle button{border:0; background:transparent; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer}
+.lang-toggle button.active{background:var(--primary); color:#fff}
+.view{display:none}
+.view.active{display:block; animation:fade .25s ease}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; margin-bottom:14px}
+.hero h2{font-size:23px; line-height:1.3; margin:4px 0 8px}
+.hero p{color:var(--muted); font-size:14.5px; margin:0 0 18px; line-height:1.5}
+.btn{display:block; width:100%; text-align:center; border:0; border-radius:14px; padding:15px; font-size:15px; font-weight:700; cursor:pointer}
+.btn-primary{background:var(--primary); color:#fff}
+.btn-ghost{background:transparent; color:var(--primary); border:1.5px solid var(--primary); margin-top:10px}
+.back{display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:13.5px; font-weight:600; background:none; border:0; padding:8px 0 16px; cursor:pointer}
+.note{font-size:12px; color:var(--muted); line-height:1.5; padding-top:4px; border-top:1px dashed var(--border); margin-top:14px}
+.crop-grid{display:grid; gap:10px}
+.crop-card{display:flex; align-items:center; gap:14px; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:16px; cursor:pointer; text-align:left}
+.crop-card .ic{font-size:26px}
+.crop-card b{display:block; font-size:15.5px}
+.crop-card span{color:var(--muted); font-size:12.5px}
+.crop-card:active{border-color:var(--primary)}
+.upload-box{border:2px dashed var(--border); border-radius:16px; padding:22px; text-align:center; margin-bottom:14px}
+.upload-box img{max-width:100%; border-radius:12px; max-height:220px; object-fit:cover}
+.upload-box .ph{color:var(--muted); font-size:13.5px}
+input[type=file]{display:none}
+.spinner{width:34px; height:34px; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; margin:0 auto 14px; animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+.pest-name{font-size:19px; font-weight:800; margin:0}
+.badge{font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px}
+.badge.low{background:#e4f3ea; color:var(--ok)}
+.badge.moderate{background:#fdf0dc; color:var(--warn)}
+.badge.severe{background:#fbe2da; color:var(--danger)}
+:root[data-theme="dark"] .badge.low, @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .badge.low{background:#1d3327}}
+.meter{height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin:6px 0 2px}
+.meter i{display:block; height:100%; background:var(--primary)}
+.metric-row{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:14px}
+.ipm{margin-top:4px}
+.ipm h4{font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin:16px 0 8px}
+.ipm ul{margin:0; padding-left:18px}
+.ipm li{font-size:14px; line-height:1.55; margin-bottom:7px}
+.ipm .ha-sum{background:var(--bg); border-radius:10px; padding:10px 12px; font-size:13.5px; margin-top:10px; border:1px solid var(--border)}
+.sym-item{display:flex; align-items:flex-start; gap:10px; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; padding:13px 14px; margin-bottom:9px; cursor:pointer}
+.sym-item input{margin-top:3px; width:17px; height:17px; accent-color:var(--primary); flex-shrink:0}
+.sym-item span{font-size:13.5px; line-height:1.45}
+.low-match-note{background:#fdf0dc; border:1px solid var(--warn); border-radius:10px; padding:10px 12px; font-size:12.5px; margin:12px 0 0; color:var(--text); line-height:1.5}
+footer{text-align:center; color:var(--muted); font-size:11px; margin-top:20px; line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🌾</div>
+      <div><h1>AgroPest AI</h1><small data-i18n="tagSmall">Yobe State pilot prototype</small></div>
+    </div>
+    <div class="lang-toggle">
+      <button id="btn-en" class="active" onclick="setLang('en')">EN</button>
+      <button id="btn-ha" onclick="setLang('ha')">HA</button>
+    </div>
+  </header>
+
+  <section id="view-home" class="view active">
+    <div class="card hero">
+      <h2 data-i18n="homeTitle">Spot the pest. Protect the harvest.</h2>
+      <p data-i18n="homeSub">Built for millet, sorghum and cowpea farmers in Yobe State.</p>
+      <button class="btn btn-primary" data-i18n="ctaIdentify" onclick="goto('crop')">Identify a pest</button>
+      <div class="note" data-i18n="aboutNote">This build includes a working on-device matching engine, seeded with pest profiles and IPM guidance from the Yobe/Borno reference data. It's a research prototype: the next step is training a deep-learning model on real field photos.</div>
+    </div>
+  </section>
+
+  <section id="view-crop" class="view">
+    <button class="back" onclick="goto('home')">&larr; <span data-i18n="back">Back</span></button>
+    <div class="card">
+      <h2 style="font-size:18px;margin:0 0 4px" data-i18n="cropTitle">Which crop needs checking?</h2>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px" data-i18n="cropSub">Pick the crop showing signs of damage.</p>
+      <div class="crop-grid">
+        <div class="crop-card" onclick="selectCrop('millet')"><span class="ic">🌾</span><div><b data-i18n="cropMillet">Millet</b><span data-i18n="cropMilletHa">Gero</span></div></div>
+        <div class="crop-card" onclick="selectCrop('sorghum')"><span class="ic">🌿</span><div><b data-i18n="cropSorghum">Sorghum</b><span data-i18n="cropSorghumHa">Dawa</span></div></div>
+        <div class="crop-card" onclick="selectCrop('cowpea')"><span class="ic">🫘</span><div><b data-i18n="cropCowpea">Cowpea</b><span data-i18n="cropCowpeaHa">Wake</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-mode" class="view">
+    <button class="back" onclick="goto('crop')">&larr; <span data-i18n="back">Back</span></button>
+    <div class="card">
+      <h2 style="font-size:18px;margin:0 0 4px" data-i18n="modeTitle">How do you want to check?</h2>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px" data-i18n="modeSub">Choose whichever is easier for you right now.</p>
+      <div class="crop-grid">
+        <div class="crop-card" onclick="goto('upload')"><span class="ic">📷</span><div><b data-i18n="modePhoto">Take a photo</b><span data-i18n="modePhotoSub">Let the app analyze an image</span></div></div>
+        <div class="crop-card" onclick="startSymptomMode()"><span class="ic">📝</span><div><b data-i18n="modeSymptoms">Answer a few questions</b><span data-i18n="modeSymptomsSub">No photo needed</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-stage" class="view">
+    <button class="back" onclick="goto('mode')">&larr; <span data-i18n="back">Back</span></button>
+    <div class="card">
+      <h2 style="font-size:18px;margin:0 0 4px" data-i18n="stageTitle">What stage is the crop at?</h2>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px" data-i18n="stageSub">Pick the growth stage you are seeing now.</p>
+      <div class="crop-grid" id="stageGrid"></div>
+    </div>
+  </section>
+
+  <section id="view-symptoms" class="view">
+    <button class="back" onclick="goto('stage')">&larr; <span data-i18n="back">Back</span></button>
+    <div class="card">
+      <h2 style="font-size:18px;margin:0 0 4px" data-i18n="symTitle">What do you see?</h2>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px" data-i18n="symSub">Tick everything that matches what you are seeing.</p>
+      <div id="symptomList"></div>
+      <button class="btn btn-primary" id="findMatchBtn" style="margin-top:14px" disabled onclick="runSymptomMatch()" data-i18n="findMatchBtn">Find match</button>
+    </div>
+  </section>
+
+  <section id="view-upload" class="view">
+    <button class="back" onclick="goto('mode')">&larr; <span data-i18n="back">Back</span></button>
+    <div class="card">
+      <h2 style="font-size:18px;margin:0 0 4px" data-i18n="upTitle">Show me the damage</h2>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px" data-i18n="upSub">Take a clear, close-up photo of the affected leaf, stem or pod.</p>
+      <div class="upload-box" id="uploadBox">
+        <div class="ph" id="uploadPh" data-i18n="uploadPh">No photo selected yet</div>
+      </div>
+      <label class="btn btn-ghost" for="fileInput" data-i18n="choosePhoto">Choose photo</label>
+      <input type="file" accept="image/*" capture="environment" id="fileInput" onchange="onFile(event)">
+      <button class="btn btn-primary" id="analyzeBtn" style="margin-top:10px" disabled onclick="runAnalysis()" data-i18n="analyzeBtn">Identify</button>
+    </div>
+  </section>
+
+  <section id="view-loading" class="view">
+    <div class="card" style="text-align:center;padding:40px 20px">
+      <div class="spinner"></div>
+      <div data-i18n="analyzing">Looking closely...</div>
+    </div>
+  </section>
+
+  <section id="view-result" class="view">
+    <div class="card">
+      <div class="result-head">
+        <p class="pest-name" id="resName">—</p>
+        <span class="badge" id="resBadge"></span>
+      </div>
+      <div class="metric-row"><span data-i18n="confidenceLabel">Confidence</span><span id="resConf">—</span></div>
+      <div class="meter"><i id="resMeter" style="width:0%"></i></div>
+      <p id="resDesc" style="font-size:13.5px;color:var(--muted);margin:14px 0 0"></p>
+      <div class="low-match-note" id="lowMatchNote" style="display:none"></div>
+      <button class="btn btn-ghost" id="treatToggle" onclick="toggleTreat()" data-i18n="treatmentBtn">See how to treat it</button>
+      <div class="ipm" id="ipmBlock" style="display:none">
+        <h4 data-i18n="ipmTitle">Treatment plan (IPM-first)</h4>
+        <ul id="ipmList"></ul>
+        <div class="ha-sum" id="haSummary"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="goto('crop')" data-i18n="checkAnother">Check another crop</button>
+    </div>
+  </section>
+
+  <footer>
+    AgroPest AI — prototype by Sani Adamu · Yobe State<br>
+    <span data-i18n="footerNote">Matching engine runs fully on-device — no photo is uploaded anywhere.</span>
+  </footer>
+</div>
+
+<canvas id="cv" width="72" height="72" style="display:none"></canvas>
+
+<script>
+const I18N = {
+  en:{ tagSmall:"Yobe State pilot prototype", homeTitle:"Spot the pest. Protect the harvest.",
+    homeSub:"Built for millet, sorghum and cowpea farmers in Yobe State.", ctaIdentify:"Identify a pest",
+    aboutNote:"This build includes a working on-device matching engine, seeded with pest profiles and IPM guidance from the Yobe/Borno reference data. It's a research prototype: the next step is training a deep-learning model on real field photos.",
+    back:"Back", cropTitle:"Which crop needs checking?", cropSub:"Pick the crop showing signs of damage.",
+    cropMillet:"Millet", cropSorghum:"Sorghum", cropCowpea:"Cowpea",
+    upTitle:"Show me the damage", upSub:"Take a clear, close-up photo of the affected leaf, stem or pod.",
+    uploadPh:"No photo selected yet", choosePhoto:"Choose photo", analyzeBtn:"Identify", analyzing:"Looking closely...",
+    confidenceLabel:"Confidence", treatmentBtn:"See how to treat it", ipmTitle:"Treatment plan (IPM-first)",
+    checkAnother:"Check another crop", footerNote:"Matching engine runs fully on-device — no photo is uploaded anywhere.",
+    low:"Low", moderate:"Moderate", severe:"Severe",
+    modeTitle:"How do you want to check?", modeSub:"Choose whichever is easier for you right now.",
+    modePhoto:"Take a photo", modePhotoSub:"Let the app analyze an image",
+    modeSymptoms:"Answer a few questions", modeSymptomsSub:"No photo needed",
+    stageTitle:"What stage is the crop at?", stageSub:"Pick the growth stage you are seeing now.",
+    symTitle:"What do you see?", symSub:"Tick everything that matches what you are seeing.",
+    findMatchBtn:"Find match",
+    lowMatchNote:"This is the closest match, but not a strong one — the symptoms only partly fit. If possible, show a photo to an extension worker to confirm before treating." },
+  ha:{ tagSmall:"Fasalin gwaji — Jihar Yobe", homeTitle:"Gano kwaro. Kare amfanin gona.",
+    homeSub:"An tsara don manoman gero, dawa, da wake a jihar Yobe.", ctaIdentify:"Gano kwaro",
+    aboutNote:"Wannan fasali yana da na'urar gwaji wadda ke duba hoto a wayarka kai tsaye, tare da bayanan kwari da magani daga jagorar Yobe/Borno. Har yanzu fasali ne na bincike — mataki na gaba shi ne horar da cikakken AI akan hotunan gona na gaske.",
+    back:"Baya", cropTitle:"Wane amfanin gona kake son duba?", cropSub:"Zaɓi amfanin gonar da ke nuna alamun lalacewa.",
+    cropMillet:"Gero", cropSorghum:"Dawa", cropCowpea:"Wake",
+    upTitle:"Nuna mini lalacewar", upSub:"Ɗauki hoto a sarari na ganye, kara, ko kwaya da abin ya shafa.",
+    uploadPh:"Ba a zaɓi hoto ba tukuna", choosePhoto:"Zaɓi hoto", analyzeBtn:"Gano", analyzing:"Ana nazari...",
+    confidenceLabel:"Tabbaci", treatmentBtn:"Duba yadda ake magani", ipmTitle:"Tsarin magani (IPM)",
+    checkAnother:"Duba wani amfanin gona", footerNote:"Nazarin yana faruwa a wayarka kai tsaye — ba a tura hoto ko'ina.",
+    low:"Kadan", moderate:"Matsakaici", severe:"Mai tsanani",
+    modeTitle:"Yaya kake son duba?", modeSub:"Zaɓi hanyar da ta fi sauki a gare ka yanzu.",
+    modePhoto:"Ɗauki hoto", modePhotoSub:"Bari app ya duba hoto",
+    modeSymptoms:"Amsa 'yan tambayoyi", modeSymptomsSub:"Ba bukatar hoto",
+    stageTitle:"A wane lokaci amfanin gona yake?", stageSub:"Zaɓi lokacin girma da kake gani yanzu.",
+    symTitle:"Me kake gani?", symSub:"Zaɓi duk abin da ya dace da abin da kake gani.",
+    findMatchBtn:"Nemo sakamako",
+    lowMatchNote:"Wannan shi ne mafi kusa, amma ba mai karfi ba — alamomin sun dace ne kawai a wani bangare. In zai yiwu, nuna hoto ga ma'aikacin aikin gona kafin fara magani." }
+};
+let lang='en', selectedCrop=null, lastResult=null;
+
+const PESTS = [
+ {crop:"millet", stage:"vegetative", severity:"moderate",
+  en:{name:"Downy Mildew (\"Green Ear\")", desc:"Fungal disease; distorted, pale-streaked leaves and leafy green heads instead of grain."},
+  ha:{name:"Cutar Ganyen Kore"},
+  ipm:["Plant certified/resistant seed where available.","Rogue out and destroy infected \"green ear\" plants as soon as seen.","Rotate millet with legumes rather than continuous cropping.","Avoid waterlogged fields; improve drainage."],
+  haSum:"Yi amfani da iri mai inganci, cire shuke-shuken da cutar ta kama da wuri, kuma a yi jujjuyawar amfanin gona.",
+  tags:["pale-streaked-leaves","distorted-leafy-head"],
+  sig:{green:0.55,brown:0.22,dark:0.06,edge:0.3}},
+ {crop:"millet", stage:"flowering", severity:"severe",
+  en:{name:"Millet Head Miner", desc:"Larvae tunnel into the developing head; frass and partially blank grain heads."},
+  ha:{name:"Tsutsar Kan Dawa (Gero)"},
+  ipm:["Plant early and in synchrony with neighbouring farms to escape peak moth activity.","Hand-pick and destroy infested heads at flowering.","Conserve natural enemies (parasitic wasps) — avoid broad-spectrum sprays.","Apply neem seed-extract spray at early flowering if pressure is high."],
+  haSum:"Shuka da wuri tare da sauran manoma, a cire kan da aka kama, a kiyaye kwari masu amfani, a yi amfani da man kwakwa/neem idan ya zama dole.",
+  tags:["frass-in-head","blank-grain-head"],
+  sig:{green:0.3,brown:0.42,dark:0.3,edge:0.55}},
+ {crop:"millet", stage:"vegetative", severity:"severe",
+  en:{name:"Millet Stem Borer", desc:"Young larvae bore small pinholes into the central whorl leaves, leaving a shot-hole pattern and frass; untreated, larvae tunnel into the stem causing stunting or deadheart."},
+  ha:{name:"Tsutsar Kara"},
+  ipm:["Scout weekly from early vegetative stage for whorl pinholes and frass (biopesticide trigger: 10% of plants affected).","At the trigger level, drop a pinch of wood ash (toka) plus dried neem leaf powder into the leaf funnel, or spray 5% NSKE / Bt while larvae are still small.","Destroy crop residues after harvest to remove overwintering larvae and pupae.","If infestation reaches 20% of plants before stem tunneling (synthetic ETL): use a targeted synthetic spray and log the PHI date."],
+  haSum:"A duba gonar gero kowane mako domin neman ramuka a cikin ganyen zuciya (whorl) da kuma kashin tsutsa (frass). Idan an fara ganin alama, a zuba toka da hodar ganyen dogonyaro a cikin zuciyar tsiro. Ko a fesa NSKE ko Bt tun tsutsar take karama. Idan ya kai kashi 20 cikin dari na tsirrai, sai a yi amfani da maganin roba (synthetic) a rubuta ranar PHI.",
+  tags:["whorl-pinholes","frass-in-whorl"],
+  sig:{green:0.4,brown:0.32,dark:0.22,edge:0.45}},
+ {crop:"sorghum", stage:"seedling", severity:"severe",
+  en:{name:"Sorghum Shoot Fly", desc:"Affected seedlings wilt and develop a dead-heart — the central whorl dies and can be pulled out easily, often with a rotten smell, while outer leaves stay green."},
+  ha:{name:"Kudan Harbin Dawa"},
+  ipm:["Sow synchronously with the first steady rains to escape peak shoot fly emergence — late-planted fields suffer the worst damage.","Apply a seed dressing (e.g. thiamethoxam + metalaxyl) at planting to protect seedlings.","Scout weekly for dead-hearts (biopesticide trigger: 5% of seedlings with eggs/dead-hearts); rogue and destroy affected seedlings.","At 10% or more of seedlings affected (synthetic ETL), rogue and destroy rather than spray — by this stage spraying alone will not recover losses."],
+  haSum:"Ayi shuka a farkon damuna domin kaucewa kudan dawa. A yi amfani da maganin iri (seed dressing) lokacin shuka. A duba tsirrai kowane mako domin neman alamar mutuwar zuciyar tsiro; a cire a kuma lalata duk wanda abin ya shafa.",
+  tags:["deadheart-wilt","rotten-smell-whorl","easy-pull-central-shoot"],
+  sig:{green:0.35,brown:0.3,dark:0.1,edge:0.22}},
+ {crop:"sorghum", stage:"flowering", severity:"severe",
+  en:{name:"Sorghum Midge", desc:"Tiny orange-red midges lay eggs inside sorghum flowers during anthesis; larvae feed on developing seeds, leaving empty or shriveled spikelets — grain heads look thin or blasted with few filled seeds."},
+  ha:{name:"Ƙwarorin Kan Dawa"},
+  ipm:["Scout 20 flowering heads between 7:00-10:00 AM, when adult midges are active and easiest to spot (biopesticide trigger: 1 midge per 2 flowering heads).","Plant synchronously with neighboring farms so flowering is uniform and brief, reducing the window midges have to attack.","Favour resistant/tolerant varieties and avoid staggered planting across the season.","At 1 or more adult midges per flowering head (synthetic ETL), spray early at flowering — by the time damage is visible on the head it is too late for that generation. Log the PHI date."],
+  haSum:"Kananan kudan kan dawa masu ruwan lemu suna kwan kwai a cikin furen dawa lokacin fure; tsutsar ke cin iri mai tasowa, ta bar kan dawa babu komai ko kadan iri. A duba kawunan dawa 20 da suke fure tsakanin karfe 7-10 na safe; idan an ga kudan 1 a kowane kawuna 2 (ko sama da haka), sai a fesa maganin roba tun da wuri a lokacin fure, a rubuta ranar PHI.",
+  tags:["empty-thin-head","tiny-orange-insects-in-flower"],
+  sig:{green:0.55,brown:0.14,dark:0.05,edge:0.18}},
+ {crop:"sorghum", stage:"vegetative", severity:"severe",
+  en:{name:"Spotted Stem Borer", desc:"Young larvae bore small pinholes into the central whorl leaves, leaving a shot-hole pattern and frass; untreated, larvae tunnel into the stem causing stunting or deadheart."},
+  ha:{name:"Tsutsar Kara mai Tabo"},
+  ipm:["Scout weekly from early vegetative stage for whorl pinholes and frass (biopesticide trigger: 10% of plants affected).","At the trigger level, drop a pinch of wood ash (toka) plus dried neem leaf powder into the leaf funnel, or spray 5% NSKE / Bt while larvae are still small.","Destroy stubble and crop residue after harvest to remove overwintering larvae and pupae.","If infestation reaches 20% of plants before stem tunneling (synthetic ETL): use a targeted synthetic spray and log the PHI date."],
+  haSum:"A duba gonar dawa kowane mako domin neman ramuka a cikin ganyen zuciya (whorl) da kuma kashin tsutsa (frass). Idan an fara ganin alama, a zuba toka da hodar ganyen dogonyaro a cikin zuciyar tsiro. Ko a fesa NSKE ko Bt tun tsutsar take karama. Idan ya kai kashi 20 cikin dari na tsirrai, sai a yi amfani da maganin roba (synthetic) a rubuta ranar PHI.",
+  tags:["whorl-pinholes","frass-in-whorl"],
+  sig:{green:0.38,brown:0.34,dark:0.24,edge:0.48}},
+ {crop:"millet", stage:"vegetative", severity:"severe",
+  en:{name:"Fall Armyworm", desc:"Larvae feed voraciously on whorl leaves, leaving large ragged holes and visible frass — damage looks more torn than stem borer's clean pinholes; larvae often hide deep in the leaf funnel during the day."},
+  ha:{name:"Tsutsar Sojan Gona"},
+  ipm:["Scout weekly for ragged whorl feeding and frass from early vegetative stage, checking inside the leaf funnel (biopesticide trigger: 10-15% of plants with early-instar damage).","At the trigger level, spray 5% NSKE or Bt while larvae are small, or drop whorl dust (wood ash + neem leaf powder) into the funnel.","Conserve natural enemies by avoiding broad-spectrum sprays; scout especially after dry spells, which favour outbreaks.","At 20% or more of plants at vegetative stage, or 10% at heading (synthetic ETL): use a targeted synthetic spray and log the PHI date."],
+  haSum:"A duba zuciyar ganyen gero kowane mako domin neman manyan ramuka marasa tsari da kashin tsutsa, musamman cikin zuciyar tsiro inda tsutsa ke boye da rana. Idan an fara ganin alama (kashi 10-15%), a fesa NSKE ko Bt tun tsutsar take karama, ko a zuba toka da hodar dogonyaro cikin zuciyar tsiro. Idan ya kai kashi 20% (ko kashi 10% lokacin fure), sai a yi amfani da maganin roba a rubuta ranar PHI.",
+  tags:["ragged-torn-holes","frass-in-whorl","larvae-hide-in-funnel"],
+  sig:{green:0.33,brown:0.38,dark:0.27,edge:0.58}},
+ {crop:"sorghum", stage:"vegetative", severity:"severe",
+  en:{name:"Fall Armyworm", desc:"Larvae feed voraciously on whorl leaves, leaving large ragged holes and visible frass — damage looks more torn than stem borer's clean pinholes; larvae often hide deep in the leaf funnel during the day."},
+  ha:{name:"Tsutsar Sojan Gona"},
+  ipm:["Scout weekly for ragged whorl feeding and frass from early vegetative stage, checking inside the leaf funnel (biopesticide trigger: 10-15% of plants with early-instar damage).","At the trigger level, spray 5% NSKE or Bt while larvae are small, or drop whorl dust (wood ash + neem leaf powder) into the funnel.","Conserve natural enemies by avoiding broad-spectrum sprays; scout especially after dry spells, which favour outbreaks.","At 20% or more of plants at vegetative stage, or 10% at heading (synthetic ETL): use a targeted synthetic spray and log the PHI date."],
+  haSum:"A duba zuciyar ganyen dawa kowane mako domin neman manyan ramuka marasa tsari da kashin tsutsa, musamman cikin zuciyar tsiro inda tsutsa ke boye da rana. Idan an fara ganin alama (kashi 10-15%), a fesa NSKE ko Bt tun tsutsar take karama, ko a zuba toka da hodar dogonyaro cikin zuciyar tsiro. Idan ya kai kashi 20% (ko kashi 10% lokacin fure), sai a yi amfani da maganin roba a rubuta ranar PHI.",
+  tags:["ragged-torn-holes","frass-in-whorl","larvae-hide-in-funnel"],
+  sig:{green:0.33,brown:0.38,dark:0.27,edge:0.58}},
+ {crop:"cowpea", stage:"flowering", severity:"severe",
+  en:{name:"Legume Pod Borer (Maruca)", desc:"Larvae bore into flower buds, flowers, and young pods, often webbing them together with silk. Affected flowers may drop before opening, and entered pods show small round entry holes with frass inside."},
+  ha:{name:"Tsutsar Kwandon Wake"},
+  ipm:["Scout by opening 20 flowers or young pods to check for larvae (biopesticide trigger: 1-2 larvae per 10 flowers/pods).","At the trigger level, spray Bt or 5% NSKE in the late afternoon (after 4:30 PM) — time this as Spray 2, around 45-50 days after sowing (50% flowering).","Intercrop cowpea with millet or sorghum to reduce incidence.","At 3 or more larvae per 10 flowers/pods (synthetic ETL): rotate in a contact insecticide and log the PHI date."],
+  haSum:"Tsutsa na huda furen wake da kananan kwarin wake, wani lokaci yana dinke su da zaren gizo-gizo. Furen da abin ya shafa na iya fadi kafin ya bude, kuma kwarin da abin ya shafa suna da kananan ramuka da kashin tsutsa a ciki. A bude furanni ko kwarin wake 20 don duba tsutsa. Idan an ga tsutsa 1-2 a cikin kowane furanni/kwarin wake 10, a fesa Bt ko NSKE da yamma. Idan ya kai tsutsa 3 ko fiye, a yi amfani da maganin roba, a rubuta ranar PHI.",
+  tags:["webbing-on-flowers-pods","holes-in-pods-with-frass","flowers-drop-early"],
+  sig:{green:0.32,brown:0.3,dark:0.28,edge:0.5}},
+ {crop:"cowpea", stage:"flowering", severity:"severe",
+  en:{name:"Flower Bud Thrips", desc:"Tiny, slender thrips hide inside flower buds, rasping and sucking plant tissue. Affected buds may turn brown, deform, or drop before opening; severe infestations can sharply reduce pod set."},
+  ha:{name:"Kananan Kwarin Furen Wake"},
+  ipm:["Scout by tapping 20 buds or flowers onto your palm or white paper to count thrips (biopesticide trigger: 2-3 thrips per flower/bud).","At the trigger level, spray 5% NSKE or chili-garlic extract in the late afternoon (after 4:30 PM) — time this as Spray 1, around 35-40 days after sowing (bud initiation).","Avoid broad-spectrum sprays that would also kill natural enemies of other cowpea pests.","At 5 or more thrips per flower/bud (synthetic ETL): use a rotated contact insecticide and log the PHI date."],
+  haSum:"Akwai kwari wasu sirarai da ke buya a cikin furen wake, suna cin tsirin fure daga ciki. Furen da abin ya shafa na iya zama baki ko ya fadi kafin ya bude. A duba ta hanyar kwankwasa furanni 20 a tafin hannu ko takarda fari don kirga kwarin. Idan an ga kwari 2-3 a kowane fure, a fesa NSKE ko barkono-tafarnuwa da yamma (bayan 4:30). Idan ya kai kwari 5 ko fiye, a yi amfani da maganin roba, a rubuta ranar PHI.",
+  tags:["buds-turn-brown-deform","buds-drop-before-opening","tiny-insects-in-buds"],
+  sig:{green:0.58,brown:0.12,dark:0.06,edge:0.15}},
+ {crop:"cowpea", stage:"vegetative", severity:"moderate",
+  en:{name:"Cowpea Aphids", desc:"Small black or dark-green aphids cluster on stems, shoots, and the undersides of leaves, sucking sap. Heavily infested plants show curled, yellowing leaves and stunted growth; sticky honeydew may attract sooty mold."},
+  ha:{name:"Ƙudaje Masu Taushi (Aphid)"},
+  ipm:["Scout stems, shoots, and leaf undersides regularly from seedling stage onward (biopesticide trigger: 10-15% of plants with small colonies).","At the trigger level, spray 5% NSKE or hot pepper (barkono) + garlic (tafarnuwa) extract as a contact repellent.","Avoid broad-spectrum sprays early on to conserve natural enemies (ladybirds, parasitic wasps); avoid excess nitrogen fertilizer, which favours aphid buildup.","At 25% or more of plants heavily colonized or leaves curling (synthetic ETL): escalate to a targeted synthetic spray and log the PHI date."],
+  haSum:"Kananan kwari baki ko kore masu duhu suna taruwa a kan tushe, rassa, da karkashin ganyen wake suna tsotsar ruwan tsiro. Idan tsiro da yawa suna da su (kashi 10-15%), a fesa NSKE ko barkono da tafarnuwa. A guji fesa maganin roba da wuri domin kiyaye kwari masu amfani. Idan ya kai kashi 25% ko ganyen ya fara murdewa, sai a yi amfani da maganin roba, a rubuta ranar PHI.",
+  tags:["clusters-small-insects-on-shoots","sticky-honeydew-sooty-mold","curled-yellowing-leaves"],
+  sig:{green:0.62,brown:0.1,dark:0.14,edge:0.2}},
+ {crop:"cowpea", stage:"podding", severity:"moderate",
+  en:{name:"Pod-Sucking Bugs", desc:"Bugs pierce developing pods to feed on the seeds inside, leaving discolored or shriveled patches on the pod wall. Heavy feeding results in shrunken, deformed, or poorly filled seeds."},
+  ha:{name:"Kwarin Masu Tsotsar Kwarin Wake"},
+  ipm:["Scout by counting bugs along a 1-meter row at 5 spots in the field (biopesticide trigger: 1 bug per meter of row).","At the trigger level, spray 5% NSKE as an antifeedant — time this as Spray 3, around 55-60 days after sowing (pod filling).","This overlaps with the stage farmers start picking green pods/leaves for food — observe PHIs strictly.","At 2 or more bugs per meter of row (synthetic ETL): use a targeted contact spray and strictly observe the PHI before harvesting."],
+  haSum:"Kwari suna huda kwarin wake da ke tasowa suna cin iri daga ciki, suna barin tabo ko koma baya a jikin kwarin. Idan an sha wahala sosai, irin zai zama karami ko bai cika ba. A kirga kwari a layi mai tsawon mita 1, a wurare 5 daban-daban a gona. Idan an ga kwari 1 a kowane mita, a fesa NSKE. Idan ya kai kwari 2 ko fiye a kowane mita, a yi amfani da maganin roba, a tabbatar an bi ranar PHI kafin cire kwarin wake don ci.",
+  tags:["discolored-patches-on-pod","shriveled-shrunken-seeds"],
+  sig:{green:0.4,brown:0.28,dark:0.18,edge:0.35}},
+ {crop:"cowpea", stage:"storage", severity:"severe",
+  en:{name:"Bruchid / Cowpea Weevil (storage)", desc:"Unlike field pests, bruchid damage is usually not visible at harvest — tiny eggs laid on pods or grain hatch after storage begins, and larvae tunnel inside the seed, emerging later as small round holes riddling the stored grain, often with powdery residue."},
+  ha:{name:"Ƙwarorin Ajiyar Wake"},
+  ipm:["Harvest promptly and dry grain to below 12% moisture before storing — damp grain invites infestation and mold.","Store food-grade grain in triple-layer PICS hermetic bags, sealed airtight, with no chemical dust needed.","For saved planting seed, mix in sieved wood ash (toka) or dried neem leaf powder before storage to deter beetles.","Never store pods/grain that were already damaged in the field — isolate and use separately."],
+  haSum:"Ba kamar sauran kwari na gona ba, lahanin kwari mai huda wake ba ya bayyana nan take a lokacin girbi — kwai da aka ajiye a cikin kwaya za su kyankyashe bayan an fara ajiya, tsutsa ta huda kwaya daga ciki, daga baya sai a ga kananan ramuka a jikin hatsi. A girbe da wuri a bushe hatsi har ya kai kasa da kashi 12% na danshi kafin ajiya. A ajiye Wake a cikin jaka ta musamman (PICS hermetic bag) mai layi uku, a rufe ta sosai. Ga irin da za a dasa, a hada da toka ko hodar ganyen dogonyaro kafin ajiya domin hana kwarin huda.",
+  tags:["small-round-holes-stored-grain","powdery-residue-in-grain","damage-appeared-after-storage"],
+  sig:{green:0.15,brown:0.35,dark:0.4,edge:0.55}}
+];
+
+const SYMPTOMS = {
+ "pale-streaked-leaves": {en:"Leaves look pale, streaked, or an odd color (not eaten away, just discolored)", ha:"Ganyen suna da ratsi ko launi mara kyau (ba a cinye su ba, kawai launin ya canza)"},
+ "distorted-leafy-head": {en:"Instead of a normal grain head, it looks leafy, twisted, or has no grain at all", ha:"Maimakon kan hatsi na al'ada, yana da ganye, ya murguda, ko babu hatsi kwata-kwata"},
+ "whorl-pinholes": {en:"Small, neat pinholes in the young central leaves (the whorl)", ha:"Kananan ramuka masu tsari a sabon ganyen zuciya (whorl)"},
+ "frass-in-whorl": {en:"Dark, grainy droppings (frass) visible inside the leaf funnel", ha:"Ana ganin kashin tsutsa (baki, kamar hatsi) a cikin zuciyar ganye"},
+ "ragged-torn-holes": {en:"Large, ragged, torn-looking holes in the whorl leaves (not neat pinholes)", ha:"Manyan ramuka marasa tsari, kamar an yayyage ganyen zuciya"},
+ "larvae-hide-in-funnel": {en:"If you unroll the whorl, a fat caterpillar is hiding deep inside, even during the day", ha:"Idan ka bude zuciyar ganye, za ka iske tsutsa mai kiba a boye a ciki, ko da rana"},
+ "frass-in-head": {en:"The grain head has dark droppings (frass) and has been tunneled from inside", ha:"Kan hatsi yana da kashin tsutsa a ciki, an kuma huda shi daga ciki"},
+ "blank-grain-head": {en:"The grain head looks thin, partly empty, with patches of no grain filled", ha:"Kan hatsi ya yi siriri, babu hatsi a wasu sassa"},
+ "deadheart-wilt": {en:"The central young shoot wilts and dies while outer leaves around it stay green", ha:"Tsiron tsakiya yana yankwane ya mutu yayin da sauran ganyen ke kore"},
+ "rotten-smell-whorl": {en:"The dead central shoot has a rotten smell", ha:"Tsiron da ya mutu yana da warin ruba"},
+ "easy-pull-central-shoot": {en:"You can pull out the dead central leaf by hand very easily", ha:"Za ka iya fitar da ganyen tsakiyar da ya mutu da hannu cikin sauki"},
+ "empty-thin-head": {en:"The head looks thin or blasted, with only a few grains among empty husks", ha:"Kan dawa ya yi siriri ko 'blasted', kadan daga cikin hatsi ne kawai suka cika"},
+ "tiny-orange-insects-in-flower": {en:"Tiny orange-red flying insects seen inside the flowers while flowering", ha:"Ana ganin kananan kwari masu ruwan lemu suna tashi cikin furen dawa lokacin fure"},
+ "webbing-on-flowers-pods": {en:"Flowers or young pods are stuck together with fine silk webbing", ha:"Furanni ko kwandon wake suna dinke da zaren gizo-gizo"},
+ "holes-in-pods-with-frass": {en:"Small round holes in pods, with droppings (frass) visible inside", ha:"Kananan ramuka a cikin kwandon wake, da kashin tsutsa a ciki"},
+ "flowers-drop-early": {en:"Flowers fall off the plant before they even open", ha:"Furanni suna fadowa kafin su bude"},
+ "buds-turn-brown-deform": {en:"Flower buds turn brown, look deformed, or fail to open properly", ha:"Toho (buds) na furen suna juya launin ruwan kasa, suna murguda, ko basu bude yadda ya kamata ba"},
+ "buds-drop-before-opening": {en:"Flower buds fall off the plant before opening", ha:"Toho na furen suna fadowa kafin su bude"},
+ "tiny-insects-in-buds": {en:"Tapping a bud over your palm makes tiny slender insects fall out", ha:"Idan ka kwankwasa toho a tafin hannu, kananan kwari sirarai za su fado"},
+ "clusters-small-insects-on-shoots": {en:"Clusters of small black or green insects crowd on stems, shoots, or under leaves", ha:"Tarin kananan kwari baki ko kore suna taruwa a kan tushe, rassa, ko karkashin ganye"},
+ "sticky-honeydew-sooty-mold": {en:"A sticky residue coats the leaves, sometimes with black sooty mold on it", ha:"Wani abu mai danko yana lika ganyen, wani lokaci akwai baki mai kama da hayaki a kai"},
+ "curled-yellowing-leaves": {en:"Leaves curl up and turn yellow, and the plant looks stunted", ha:"Ganyen suna murda su zama rawaya, kuma tsiron bai yi girma yadda ya kamata ba"},
+ "discolored-patches-on-pod": {en:"Pods show discolored or shriveled patches on their outer wall", ha:"Kwandon wake suna da tabo ko wurare da suka yankwane a jikinsu"},
+ "shriveled-shrunken-seeds": {en:"Seeds inside the pod are shrunken, deformed, or poorly filled", ha:"Iri a cikin kwandon sun yi karami, sun murguda, ko basu cika ba"},
+ "small-round-holes-stored-grain": {en:"Stored grain (not fresh from the field) has small round holes, sometimes many", ha:"Hatsin da aka ajiye (ba na gona ba) yana da kananan ramuka, wani lokaci da yawa"},
+ "powdery-residue-in-grain": {en:"A fine powdery dust is visible among the stored grain", ha:"Ana ganin wani fine foda a tsakanin hatsin da aka ajiye"},
+ "damage-appeared-after-storage": {en:"The grain looked fine at harvest — the holes only appeared after weeks in storage", ha:"Hatsin ya yi kyau lokacin girbi — ramukan sun bayyana ne bayan 'yan makonni a ajiye"}
+};
+
+const STAGE_LABELS = {
+ "seedling": {en:"Seedling stage (just sprouted)", ha:"Lokacin tsiro (kwanan nan ya tsira)"},
+ "vegetative": {en:"Growing stage (leafy, before flowering)", ha:"Lokacin girma (ganye, kafin fure)"},
+ "flowering": {en:"Flowering stage", ha:"Lokacin fure"},
+ "podding": {en:"Pod-filling stage", ha:"Lokacin cika kwando"},
+ "storage": {en:"After harvest, in storage", ha:"Bayan girbi, a ajiye"}
+};
+
+function setLang(l){
+  lang=l;
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  document.getElementById('btn-ha').classList.toggle('active', l==='ha');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n'); if(I18N[l][k]) el.textContent=I18N[l][k];
+  });
+  if(lastResult) renderResult(lastResult);
+}
+function goto(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+}
+function selectCrop(c){ selectedCrop=c; document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('uploadBox').innerHTML='<div class="ph" data-i18n="uploadPh">'+I18N[lang].uploadPh+'</div>';
+  goto('mode');
+}
+let selectedStage=null, selectedTags=[];
+function getStagesForCrop(crop){
+  const order=['seedling','vegetative','flowering','podding','storage'];
+  const present=new Set(PESTS.filter(p=>p.crop===crop).map(p=>p.stage));
+  return order.filter(s=>present.has(s));
+}
+function getTagsForCropStage(crop,stage){
+  const set=new Set();
+  PESTS.filter(p=>p.crop===crop && p.stage===stage).forEach(p=>p.tags.forEach(t=>set.add(t)));
+  return [...set];
+}
+function startSymptomMode(){
+  const stages=getStagesForCrop(selectedCrop);
+  const grid=document.getElementById('stageGrid'); grid.innerHTML='';
+  stages.forEach(st=>{
+    const div=document.createElement('div');
+    div.className='crop-card';
+    div.onclick=()=>selectStage(st);
+    div.innerHTML='<span class="ic">⏱️</span><div><b>'+STAGE_LABELS[st][lang]+'</b></div>';
+    grid.appendChild(div);
+  });
+  goto('stage');
+}
+function selectStage(st){
+  selectedStage=st; selectedTags=[];
+  const tags=getTagsForCropStage(selectedCrop, st);
+  const list=document.getElementById('symptomList'); list.innerHTML='';
+  tags.forEach(tag=>{
+    const label=document.createElement('label');
+    label.className='sym-item';
+    label.innerHTML='<input type="checkbox" value="'+tag+'" onchange="onSymToggle(this)"><span>'+SYMPTOMS[tag][lang]+'</span>';
+    list.appendChild(label);
+  });
+  document.getElementById('findMatchBtn').disabled=true;
+  goto('symptoms');
+}
+function onSymToggle(cb){
+  if(cb.checked) selectedTags.push(cb.value);
+  else selectedTags=selectedTags.filter(t=>t!==cb.value);
+  document.getElementById('findMatchBtn').disabled = selectedTags.length===0;
+}
+function matchSymptoms(crop,stage,selected){
+  const candidates=PESTS.filter(p=>p.crop===crop && p.stage===stage);
+  const scored=candidates.map(p=>{
+    const matched=p.tags.filter(t=>selected.includes(t)).length;
+    const score=p.tags.length ? matched/p.tags.length : 0;
+    return {pest:p, score};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  return scored;
+}
+function runSymptomMatch(){
+  goto('loading');
+  setTimeout(()=>{
+    const scored=matchSymptoms(selectedCrop, selectedStage, selectedTags);
+    const top=scored[0];
+    const confidence=Math.round(top.score*100);
+    const lowMatch = top.score < 0.5;
+    lastResult={pest:top.pest, confidence, severity:top.pest.severity, mode:'symptom', lowMatch};
+    renderResult(lastResult);
+    goto('result');
+  }, 500);
+}
+let imgEl=null;
+function onFile(e){
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const box=document.getElementById('uploadBox');
+    box.innerHTML='<img id="previewImg" src="'+ev.target.result+'">';
+    imgEl=new Image(); imgEl.onload=()=>{ document.getElementById('analyzeBtn').disabled=false; };
+    imgEl.src=ev.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+function analyzeImage(img){
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  ctx.drawImage(img,0,0,72,72);
+  const data=ctx.getImageData(0,0,72,72).data;
+  let green=0,brown=0,dark=0,total=72*72,gray=new Float32Array(total);
+  for(let i=0;i<total;i++){
+    const r=data[i*4],g=data[i*4+1],b=data[i*4+2];
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2/255;
+    gray[i]=(r*0.299+g*0.587+b*0.114);
+    if(l<0.17){ dark++; continue; }
+    let h=0; const d=mx-mn;
+    if(d!==0){
+      if(mx===r) h=60*(((g-b)/d)%6);
+      else if(mx===g) h=60*((b-r)/d+2);
+      else h=60*((r-g)/d+4);
+    }
+    if(h<0) h+=360;
+    const s=mx===0?0:d/mx;
+    if(h>=60 && h<=170 && s>0.12) green++;
+    else if(h>=15 && h<60 && s>0.10) brown++;
+  }
+  let edgeSum=0,edgeN=0;
+  for(let y=1;y<71;y++) for(let x=1;x<71;x++){
+    const i=y*72+x;
+    const dx=gray[i+1]-gray[i-1], dy=gray[i+72]-gray[i-72];
+    edgeSum+=Math.sqrt(dx*dx+dy*dy); edgeN++;
+  }
+  return { green:green/total, brown:brown/total, dark:dark/total, edge:Math.min(1, (edgeSum/edgeN)/120) };
+}
+function runAnalysis(){
+  goto('loading');
+  setTimeout(()=>{
+    const feat=analyzeImage(imgEl);
+    const candidates=PESTS.filter(p=>p.crop===selectedCrop);
+    let best=null,bestDist=Infinity;
+    candidates.forEach(p=>{
+      const s=p.sig;
+      const dist=Math.sqrt(
+        Math.pow(feat.green-s.green,2)+ Math.pow(feat.brown-s.brown,2)*1.1+
+        Math.pow(feat.dark-s.dark,2)*1.2 + Math.pow(feat.edge-s.edge,2)*1.3
+      );
+      if(dist<bestDist){bestDist=dist;best=p;}
+    });
+    const confidence=Math.max(42, Math.min(94, Math.round(100-bestDist*130)));
+    const sevScore=feat.brown+feat.dark;
+    const severity = sevScore<0.14 ? 'low' : sevScore<0.32 ? 'moderate' : 'severe';
+    lastResult={pest:best, confidence, severity};
+    renderResult(lastResult);
+    goto('result');
+  }, 650);
+}
+function renderResult(r){
+  document.getElementById('resName').textContent = lang==='ha' ? r.pest.ha.name : r.pest.en.name;
+  document.getElementById('resConf').textContent = r.confidence+'%';
+  document.getElementById('resMeter').style.width = r.confidence+'%';
+  document.getElementById('resDesc').textContent = r.pest.en.desc;
+  const badge=document.getElementById('resBadge');
+  badge.className='badge '+r.severity;
+  badge.textContent=I18N[lang][r.severity];
+  const list=document.getElementById('ipmList'); list.innerHTML='';
+  r.pest.ipm.forEach(step=>{ const li=document.createElement('li'); li.textContent=step; list.appendChild(li); });
+  document.getElementById('haSummary').textContent = (lang==='ha'?'Taƙaitawa: ':'Hausa summary: ')+r.pest.haSum;
+  const note=document.getElementById('lowMatchNote');
+  if(r.mode==='symptom' && r.lowMatch){
+    note.style.display='block';
+    note.textContent = I18N[lang].lowMatchNote;
+  } else {
+    note.style.display='none';
+  }
+}
+function toggleTreat(){
+  const block=document.getElementById('ipmBlock');
+  block.style.display = block.style.display==='none' ? 'block':'none';
+}
+</script>
+</body>
+</html>
